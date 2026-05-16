@@ -23,6 +23,17 @@ func (e *EbarimtClient) buildRequest(input structs.CreateInputModel) structs.Rec
 			return constants.RECEIPT_B2B_RECEIPT
 		}(),
 		CustomerTin: func() string {
+			if len(input.CustomerTin) > 0 {
+				res, err := e.GetInfo(input.CustomerTin)
+				if err != nil {
+					return ""
+				}
+				if res.Status != 200 {
+					return ""
+				}
+				return input.CustomerTin
+			}
+
 			if len(input.OrgCode) > 0 {
 				tin, err := e.GetTinInfo(input.OrgCode)
 				if err != nil {
