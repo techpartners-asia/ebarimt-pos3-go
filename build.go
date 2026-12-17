@@ -46,7 +46,7 @@ func (e *EbarimtClient) buildRequest(input structs.CreateInputModel) structs.Rec
 		// TotalAmount:  input.TotalAmount,
 		// TotalVat:     input.TotalVat,
 		// TotalCityTax: input.TotalCityTax,
-		ConsumerNo: "",
+		ConsumerNo: input.ConsumerNo,
 		ReportMonth: func() *string {
 			if input.ReportMonth != nil {
 				return input.ReportMonth
