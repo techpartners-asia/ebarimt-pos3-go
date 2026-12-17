@@ -8,6 +8,7 @@
 //	receipt   build a valid receipt request (pure, no I/O)
 //	posapi    talk to the local PosAPI daemon
 //	registry  public tax-registry lookups
+//	easyregister  easy-registration lookups and receipt confirmation
 //	oidc      token source for the authenticated tax-authority services
 //	money     exact two-decimal amounts
 //	postest   an in-memory fake PosAPI for tests
@@ -174,8 +175,8 @@ func (e Environment) TokenURL() string {
 	return "https://auth.itc.gov.mn/auth/realms/ITC/protocol/openid-connect/token"
 }
 
-// ServiceURL is the base URL of the service.itc.gov.mn services (excise-stamp
-// inventory, planned for v2.1). The docs publish no staging host for it, so
+// ServiceURL is the base URL of the service.itc.gov.mn services (easy
+// registration; excise-stamp inventory, planned for v2.1). The docs publish no staging host for it, so
 // Staging returns "" rather than guess; a client must be given one explicitly.
 func (e Environment) ServiceURL() string {
 	if e == Staging {
