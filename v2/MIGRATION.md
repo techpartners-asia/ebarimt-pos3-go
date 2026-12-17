@@ -28,8 +28,9 @@ not a patch: the shapes differ, and it fixes #3, #10-#33 and #36 by construction
 | `GetInfo` / `GetTinInfo` / `GetBranchInfo` | `registry.Taxpayer` / `TINByRegisterNumber` / `Districts` | Say what comes back |
 | `GetSalesTotalData`, `GetSalesListERP`, `GEtSalesListERPResponse`, `RecieptBuyModel` | `taxauthority.SalesBreakdown`, `SubsidiaryPurchases`, `Purchase` (v2.1) | Typos; names the service |
 | `SaveOprMerchants` | `taxauthority.RegisterMerchants` (v2.1) | Plain verb |
-| `ConsumerInfo` / `GetProfile` / `ApproveQr` | `easyregister.Consumer` / `ConsumerByPhoneOrNumber` / `ConfirmReceipt` (v2.1) | Say what each does |
-| `Foriegner*` | `Foreigner*` (v2.1) | Spelling |
+| `ConsumerInfo` / `GetProfile` / `ApproveQr` | `easyregister.Consumer` / `ConsumerByPhoneOrNumber` / `ConfirmReceipt` | Say what each does |
+| `ForiegnerPassportInfo` / `ForiegnerCustomerNoInfo` / `ForiegnerInfoRegister` | `easyregister.Foreigner` / `ForeignerByLoginName` / `RegisterForeigner` | Spelling; register is `POST` as documented |
+| (none) | `easyregister.ConfirmReturn` | New: `setReturnReceipt` |
 | `TAX_NO_VAT` | `receipt.TaxOutsideVAT` | The wire value is `NOT_VAT` |
 | `TAX_VAT_ABLE` / `TAX_VAT_FREE` / `TAX_VAT_ZERO` | `TaxVATable` / `TaxVATExempt` / `TaxVATZeroRated` | Names say what they mean |
 | `TaxProductCode` | `TaxReliefCode` | It is the legal basis for relief, not a product code |

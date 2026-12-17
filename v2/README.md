@@ -20,12 +20,13 @@ Each package owns one kind of knowledge.
 | `receipt` | Receipt law: tax split, grouping, rounding, required fields per receipt type | none |
 | `posapi` | The local PosAPI daemon: issue, return, send, status, bank accounts | HTTP to your daemon |
 | `registry` | Public registry and reference lists: taxpayer, TIN, districts, relief codes, БҮНА, barcodes, locations | HTTP |
+| `easyregister` | Easy registration (хялбар бүртгэл): find a buyer's or foreign visitor's eBarimt account, file or return a receipt into it | HTTP |
 | `oidc` | Token source for the authenticated tax-authority services | HTTP |
 | `money` | Exact two-decimal `Amount`, exact `Quantity` | none |
 | `postest` | In-memory fake PosAPI that enforces the docs' rules | in-process |
 | `ebarimt` (module root) | The one `*Error` type and the `Environment` presets | none |
 
-Not in v2.0: `taxauthority`, `easyregister`, `excise` (planned for v2.1, each to be
+Not yet in v2: `taxauthority`, `excise` (planned for v2.1, each to be
 checked against staging first). Removed from v1 on purpose: database persistence,
 email, QR images.
 
@@ -108,6 +109,32 @@ For a 2800 line: VAT and city tax 250 / 50; VAT only 254.55 / 0; city tax only 0
   `B2C_RECEIPT`; `ReportMonth` on `B2C_RECEIPT`; an unknown type; a missing merchant TIN.
 - `Sale.BillIDSuffix` is sent as given and omitted when empty. The SDK does not derive it.
 
+## Easy registration
+
+```go
+tok := oidc.Config{TokenURL: ebarimt.Production.TokenURL(), ClientID: oidc.ClientVATPS, Username: u, Password: p}
+er := easyregister.New(easyregister.Config{HTTPClient: tok.HTTPClient(ctx, ""), APIKey: apiKey})
+
+c, err := er.Consumer(ctx, "АА01234567")       // register number or civilId; ErrNotFound when unknown
+// Put c.LoginName in receipt.Sale.ConsumerNo, or after issuing:
+err = er.ConfirmReceipt(ctx, c.LoginName, issued.QRData)
+```
+
+| Call | Endpoint |
+|---|---|
+| `Consumer` | `GET /api/info/consumer/{regNo or civilId}` |
+| `ConsumerByPhoneOrNumber` | `POST /rest/v1/getProfile` |
+| `ConfirmReceipt` | `POST /rest/v1/approveQr` |
+| `ConfirmReturn` | `POST /rest/v1/setReturnReceipt` (needs `APIKey`) |
+| `Foreigner` | `GET /api/info/foreigner/{passport or F number}` |
+| `ForeignerByLoginName` | `GET /api/info/foreigner/customerNo/{loginName}` |
+| `RegisterForeigner` | `POST /api/info/foreigner/{passportNo}` |
+
+All under `https://service.itc.gov.mn/api/easy-register`. `Staging` has no published host, so
+pass `Config.BaseURL`. Errors never carry the answer or the request URL (both hold register and
+passport numbers). `ConfirmReceipt`, `ConfirmReturn` and `RegisterForeigner` never retry, and a
+lost answer after the request was sent is `Indeterminate`.
+
 ## Money
 
 `money.Amount` is a decimal underneath, always rounded half-up to 2 places, and never a
@@ -153,4 +180,8 @@ non-7-digit `classificationCode`, a missing relief code, a B2B receipt without
 - The wire keeps the production-proven spelling `totalVat` / `inActiveId`; the docs say `totalVAT` / `inactiveId`.
 - Item VAT and city tax are sent rounded to 2 places, as in the docs' examples; staging has not confirmed it yet.
 - `Sale.ReportMonth` is sent as the first day of the month (`2026-09-01`); the docs give no format.
+- `easyregister` follows the docs and has not been tried against the live service yet. v1 sent
+  `RegisterForeigner` as `PUT` with `passport/fNumber` in the path; the docs say `POST` with one
+  identity. Not-found answers are guessed (empty account or HTTP 404); `getProfile` refusals are
+  passed through as `Rejected`.
 - `registry.ProductClassification` follows the docs' description of the БҮНА walk, not their URL template; not yet tried live.
