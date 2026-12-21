@@ -15,7 +15,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
@@ -114,53 +113,18 @@ func retryable(err error) bool {
 	return e.HTTPStatus >= 500
 }
 
-// envelope is the {msg,status,data} wrapper of the lookup services.
-type envelope struct {
-	Msg    string          `json:"msg"`
-	Status json.RawMessage `json:"status"`
-	Data   json.RawMessage `json:"data"`
-}
-
-// unwrap decodes the envelope of a 2xx answer. A status other than 200 is a
-// Rejected error carrying the envelope's own status and message, unless the
-// caller handles it first via the returned envelope (ok=false).
-func unwrap(op string, res httpx.Result) (env envelope, status int, err error) {
-	if err := json.Unmarshal(res.Body, &env); err != nil {
-		return env, 0, httpx.Undecodable(op, res.Status, err)
-	}
-	st := httpx.RawString(env.Status)
-	n, convErr := strconv.Atoi(st)
-	if convErr != nil {
-		return env, 0, &ebarimt.Error{Kind: ebarimt.Rejected, Op: op, HTTPStatus: res.Status, Status: st, Message: env.Msg}
-	}
-	return env, n, nil
-}
-
-func isNull(raw json.RawMessage) bool {
-	s := strings.TrimSpace(string(raw))
-	return s == "" || s == "null"
-}
-
-func rejected(op string, res httpx.Result, env envelope) *ebarimt.Error {
-	return &ebarimt.Error{Kind: ebarimt.Rejected, Op: op, HTTPStatus: res.Status, Status: httpx.RawString(env.Status), Message: env.Msg}
-}
-
 // lookup runs a GET whose answer is an envelope with status 200 and returns its data.
 func (c *Client) lookup(ctx context.Context, op, path string, query url.Values) (json.RawMessage, error) {
 	res, err := c.get(ctx, op, path, query, false)
 	if err != nil {
 		return nil, err
 	}
-	env, status, err := unwrap(op, res)
+	env, status, err := httpx.ParseEnvelope(op, res)
 	if err != nil {
 		return nil, err
 	}
 	if status != 200 {
-		return nil, rejected(op, res, env)
+		return nil, env.Rejected(op, res)
 	}
 	return env.Data, nil
-}
-
-func invalid(op, field, rule string) *ebarimt.Error {
-	return &ebarimt.Error{Kind: ebarimt.Invalid, Op: op, Violations: []ebarimt.Violation{{Field: field, Rule: rule}}}
 }

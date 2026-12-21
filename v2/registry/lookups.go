@@ -33,7 +33,7 @@ type Taxpayer struct {
 func (c *Client) Taxpayer(ctx context.Context, tin string) (Taxpayer, error) {
 	const op = "registry.Taxpayer"
 	if tin == "" {
-		return Taxpayer{}, invalid(op, "tin", "required")
+		return Taxpayer{}, httpx.Invalid(op, "tin", "required")
 	}
 	raw, err := c.lookup(ctx, op, "/api/info/check/getInfo", url.Values{"tin": {tin}})
 	if err != nil {
@@ -48,7 +48,7 @@ func (c *Client) Taxpayer(ctx context.Context, tin string) (Taxpayer, error) {
 		IsGovernment           bool   `json:"isGovernment"`
 		VatPayerRegisteredDate string `json:"vatpayerRegisteredDate"`
 	}
-	if !isNull(raw) {
+	if !httpx.IsNull(raw) {
 		if err := json.Unmarshal(raw, &d); err != nil {
 			return Taxpayer{}, httpx.Undecodable(op, http.StatusOK, err)
 		}
@@ -74,13 +74,13 @@ func (c *Client) Taxpayer(ctx context.Context, tin string) (Taxpayer, error) {
 func (c *Client) TINByRegisterNumber(ctx context.Context, regNo string) (string, error) {
 	const op = "registry.TINByRegisterNumber"
 	if regNo == "" {
-		return "", invalid(op, "regNo", "required")
+		return "", httpx.Invalid(op, "regNo", "required")
 	}
 	res, err := c.get(ctx, op, "/api/info/check/getTinInfo", url.Values{"regNo": {regNo}}, false)
 	if err != nil {
 		return "", err
 	}
-	env, status, err := unwrap(op, res)
+	env, status, err := httpx.ParseEnvelope(op, res)
 	if err != nil {
 		return "", err
 	}
@@ -89,7 +89,7 @@ func (c *Client) TINByRegisterNumber(ctx context.Context, regNo string) (string,
 	if convErr == nil && n > 0 && status == 200 {
 		return tin, nil
 	}
-	e := rejected(op, res, env)
+	e := env.Rejected(op, res)
 	if convErr != nil || n <= 0 {
 		// No TIN in the answer. The service reports an unknown register number
 		// as status 500 with null data (and has been seen using 200 with data 0
@@ -131,7 +131,7 @@ func (c *Client) Districts(ctx context.Context) ([]District, error) {
 	}
 	var rows []row
 	switch {
-	case isNull(raw):
+	case httpx.IsNull(raw):
 	case strings.HasPrefix(strings.TrimSpace(string(raw)), "["):
 		err = json.Unmarshal(raw, &rows)
 	default: // the docs' example shows a single object
@@ -176,7 +176,7 @@ func (c *Client) TaxReliefCodes(ctx context.Context) ([]TaxReliefCode, error) {
 		TaxProductName string `json:"taxProductName"`
 		TaxTypeName    string `json:"taxTypeName"`
 	}
-	if !isNull(raw) {
+	if !httpx.IsNull(raw) {
 		if err := json.Unmarshal(raw, &rows); err != nil {
 			return nil, httpx.Undecodable(op, http.StatusOK, err)
 		}
@@ -211,12 +211,12 @@ type ClassificationNode struct {
 func (c *Client) ProductClassification(ctx context.Context, path ...string) ([]ClassificationNode, error) {
 	const op = "registry.ProductClassification"
 	if len(path) > 6 {
-		return nil, invalid(op, "path", "at most 6 levels")
+		return nil, httpx.Invalid(op, "path", "at most 6 levels")
 	}
 	target := "/api/info/check/barcode/v2"
 	for i, p := range path {
 		if p == "" || strings.ContainsAny(p, "/?#") {
-			return nil, invalid(op, "path["+strconv.Itoa(i)+"]", "must be a non-empty code")
+			return nil, httpx.Invalid(op, "path["+strconv.Itoa(i)+"]", "must be a non-empty code")
 		}
 		target += "/" + url.PathEscape(p)
 	}
@@ -277,10 +277,10 @@ const MaxBarcodePageSize = 200
 func (c *Client) RegisteredBarcodes(ctx context.Context, p Page) (BarcodePage, error) {
 	const op = "registry.RegisteredBarcodes"
 	if p.Number < 0 {
-		return BarcodePage{}, invalid(op, "page.number", "must not be negative")
+		return BarcodePage{}, httpx.Invalid(op, "page.number", "must not be negative")
 	}
 	if p.Size < 1 || p.Size > MaxBarcodePageSize {
-		return BarcodePage{}, invalid(op, "page.size", "must be between 1 and 200")
+		return BarcodePage{}, httpx.Invalid(op, "page.size", "must be between 1 and 200")
 	}
 	since := "1970-01-01"
 	if !p.Since.IsZero() {

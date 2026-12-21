@@ -7,7 +7,7 @@ not a patch: the shapes differ, and it fixes #3, #10-#33 and #36 by construction
 
 ## What changed in shape
 
-- One tiny package per kind of knowledge (`receipt`, `posapi`, `registry`, `oidc`, `money`) instead of one `EbarimtClient`.
+- One tiny package per kind of knowledge (`receipt`, `posapi`, `registry`, `taxauthority`, `easyregister`, `oidc`, `money`) instead of one `EbarimtClient`.
 - Building a request is pure (`receipt.Build`) and separate from sending it (`posapi.Client`).
 - Amounts are `money.Amount`, not `float64`.
 - Every call takes a `context.Context` first and returns `*ebarimt.Error`.
@@ -26,8 +26,8 @@ not a patch: the shapes differ, and it fixes #3, #10-#33 and #36 by construction
 | `SendData` | `SendToTaxAuthority` | Says where the data goes |
 | `Info`, `LastSendDate` | `Status`, `LastSentAt` (`time.Time`) | Fixes #25 |
 | `GetInfo` / `GetTinInfo` / `GetBranchInfo` | `registry.Taxpayer` / `TINByRegisterNumber` / `Districts` | Say what comes back |
-| `GetSalesTotalData`, `GetSalesListERP`, `GEtSalesListERPResponse`, `RecieptBuyModel` | `taxauthority.SalesBreakdown`, `SubsidiaryPurchases`, `Purchase` (v2.1) | Typos; names the service |
-| `SaveOprMerchants` | `taxauthority.RegisterMerchants` (v2.1) | Plain verb |
+| `GetSalesTotalData`, `GetSalesListERP`, `GEtSalesListERPResponse`, `RecieptBuyModel` | `taxauthority.SalesBreakdown`, `SubsidiaryPurchases`, `Purchase` | Typos; names the service |
+| `SaveOprMerchants` | `taxauthority.RegisterMerchants` | Plain verb |
 | `ConsumerInfo` / `GetProfile` / `ApproveQr` | `easyregister.Consumer` / `ConsumerByPhoneOrNumber` / `ConfirmReceipt` | Say what each does |
 | `ForiegnerPassportInfo` / `ForiegnerCustomerNoInfo` / `ForiegnerInfoRegister` | `easyregister.Foreigner` / `ForeignerByLoginName` / `RegisterForeigner` | Spelling; register is `POST` as documented |
 | (none) | `easyregister.ConfirmReturn` | New: `setReturnReceipt` |
@@ -111,4 +111,4 @@ pos.BankAccounts(tin)                      pos.BankAccounts(ctx, tin)
 ```
 
 New in v2 with no v1 counterpart: `registry.TaxReliefCodes`, `ProductClassification`,
-`RegisteredBarcodes`, `MerchantLocations`; `postest`.
+`RegisteredBarcodes`, `MerchantLocations`; `taxauthority.RegisterTenants`; `easyregister.ConfirmReturn`; `postest`.

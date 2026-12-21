@@ -9,7 +9,7 @@ Coming from v1? Read [MIGRATION.md](MIGRATION.md).
 go get github.com/techpartners-asia/ebarimt-pos3-go/v2
 ```
 
-Go 1.25 or newer. Dependencies: `shopspring/decimal`, `golang.org/x/oauth2` (package `oidc` only).
+Go 1.25 or newer. Dependencies: `shopspring/decimal`, `golang.org/x/oauth2` (`oidc` and `taxauthority`).
 
 ## Packages
 
@@ -20,14 +20,14 @@ Each package owns one kind of knowledge.
 | `receipt` | Receipt law: tax split, grouping, rounding, required fields per receipt type | none |
 | `posapi` | The local PosAPI daemon: issue, return, send, status, bank accounts | HTTP to your daemon |
 | `registry` | Public registry and reference lists: taxpayer, TIN, districts, relief codes, БҮНА, barcodes, locations | HTTP |
+| `taxauthority` | Authenticated receipt services: sales breakdown, subsidiary purchases, merchant and tenant registration | HTTP |
 | `easyregister` | Easy registration (хялбар бүртгэл): find a buyer's or foreign visitor's eBarimt account, file or return a receipt into it | HTTP |
 | `oidc` | Token source for the authenticated tax-authority services | HTTP |
 | `money` | Exact two-decimal `Amount`, exact `Quantity` | none |
 | `postest` | In-memory fake PosAPI that enforces the docs' rules | in-process |
 | `ebarimt` (module root) | The one `*Error` type and the `Environment` presets | none |
 
-Not yet in v2: `taxauthority`, `excise` (planned for v2.1, each to be
-checked against staging first). Removed from v1 on purpose: database persistence,
+Not yet in v2: `excise` (planned for v2.1, to be checked against staging first). Removed from v1 on purpose: database persistence,
 email, QR images.
 
 ## File a receipt
@@ -109,6 +109,30 @@ For a 2800 line: VAT and city tax 250 / 50; VAT only 254.55 / 0; city tax only 0
   `B2C_RECEIPT`; `ReportMonth` on `B2C_RECEIPT`; an unknown type; a missing merchant TIN.
 - `Sale.BillIDSuffix` is sent as given and omitted when empty. The SDK does not derive it.
 
+## Tax authority
+
+```go
+tokens := oidc.Config{
+    TokenURL: ebarimt.Production.TokenURL(), ClientID: oidc.ClientVATPS,
+    Username: user, Password: pass,
+}.TokenSource(context.Background())
+
+tax := taxauthority.New(taxauthority.Config{TokenSource: tokens, APIKey: apiKey})
+reg, err := tax.RegisterMerchants(ctx, "10000001", []string{"33101500642"})
+// reg.Unsent lists the TINs the service did not take, each with its reason.
+page, err := tax.SalesBreakdown(ctx, taxauthority.SalesQuery{Year: "2026", Month: "12", First: 1, Last: 100})
+```
+
+| Call | Endpoint |
+|---|---|
+| `RegisterMerchants` | `POST /api/tpi/receipt/saveOprMerchants` |
+| `RegisterTenants` | `POST /api/tpi/receipt/saveOprLessors` |
+| `SalesBreakdown` | `POST /api/tpi/receipt/getSalesTotalData` |
+| `SubsidiaryPurchases` | `POST /api/tpi/receipt/getSaleListERP` |
+
+All under `https://api.ebarimt.mn` (staging: `https://st-api.ebarimt.mn`). Every call needs a bearer
+token (`Config.TokenSource`) and `Config.APIKey` (`X-API-KEY`).
+
 ## Easy registration
 
 ```go
@@ -184,4 +208,5 @@ non-7-digit `classificationCode`, a missing relief code, a B2B receipt without
   `RegisterForeigner` as `PUT` with `passport/fNumber` in the path; the docs say `POST` with one
   identity. Not-found answers are guessed (empty account or HTTP 404); `getProfile` refusals are
   passed through as `Rejected`.
+- `taxauthority` is written from the docs and tested against their example answers; `RegisterMerchants` authenticated on staging (`oidc.ClientVATPS` + `X-API-KEY`), where staging's `/api/operator/pos/saveOprMerchants` returned an upstream HTTP 500 `NonUniqueResultException`. `SalesQuery` and `PurchasesQuery` send year, month, day and dates as given: the docs give no format for them.
 - `registry.ProductClassification` follows the docs' description of the БҮНА walk, not their URL template; not yet tried live.

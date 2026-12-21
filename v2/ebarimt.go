@@ -5,13 +5,14 @@
 // return, and the Environment presets that name every documented host. The
 // work itself lives in the sub-packages:
 //
-//	receipt   build a valid receipt request (pure, no I/O)
-//	posapi    talk to the local PosAPI daemon
-//	registry  public tax-registry lookups
+//	receipt       build a valid receipt request (pure, no I/O)
+//	posapi        talk to the local PosAPI daemon
+//	registry      public tax-registry lookups
+//	taxauthority  authenticated sales breakdowns and merchant/tenant registration
 //	easyregister  easy-registration lookups and receipt confirmation
-//	oidc      token source for the authenticated tax-authority services
-//	money     exact two-decimal amounts
-//	postest   an in-memory fake PosAPI for tests
+//	oidc          token source for the authenticated tax-authority services
+//	money         exact two-decimal amounts
+//	postest       an in-memory fake PosAPI for tests
 package ebarimt
 
 import (
@@ -158,7 +159,8 @@ func (e Environment) String() string {
 	return "production"
 }
 
-// RegistryURL is the base URL of the public registry (package registry).
+// RegistryURL is the base URL of api.ebarimt.mn: the public registry (package
+// registry) and the authenticated receipt services (package taxauthority).
 func (e Environment) RegistryURL() string {
 	if e == Staging {
 		return "https://st-api.ebarimt.mn"
